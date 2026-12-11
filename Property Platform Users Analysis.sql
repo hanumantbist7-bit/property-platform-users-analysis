@@ -125,23 +125,17 @@ group by plan;
 
 -- 5. Average days to first payment, by the plan of the first purchase 
 with Transctiondate AS (
-select
-u.User_ID,
-t.plan_type,
-MIN(t.Transaction_Date) as first_transaction,
-u.Signup_Date
-from users AS U
-inner join transactions as t
-on u.user_id = t.user_id 
-group by t.plan_type,
-u.signup_date,
-u.User_ID
+select user_id, 
+plan_type, 
+transaction_date,
+row_number() over (partition by user_id order by transaction_date, transaction_id) as rn
+from transactions
 )
-select
-plan_type,
-round(avg(timestampdiff(day,Signup_Date,first_transaction)),0) as average_days_to_first_payment
-from Transctiondate
-group by plan_type
-order by average_days_to_first_payment asc;
-
+select t.plan_type,
+count(*) as first_time_payers,
+round(avg(datediff(date(t.transaction_date), date(u.signup_date))), 1) as avg_days_to_first_payment
+from Transctiondate t
+join users u on u.user_id = t.user_id
+where t.rn = 1
+group by t.plan_type;
 
