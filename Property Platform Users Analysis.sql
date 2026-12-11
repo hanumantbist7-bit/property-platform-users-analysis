@@ -1,4 +1,7 @@
--- Event Funnel Analysis --
+-- Property Platform Users Analysis (MySQL)
+-- Tables: users, events, transactions
+
+-- 1. Event Funnel Analysis 
 with customercount AS (
 select
 Event_name,
@@ -13,7 +16,7 @@ customer_count,
 concat(round((customer_count*100.0)/max(customer_count) over (),1),'%') as Relative_User_Rate
 from customercount;
 
---  Paid Customer Contribution by Source --
+-- 2. Paid Customer Contribution by Source 
 with customercount AS (
 select
 source,
@@ -28,7 +31,7 @@ select
 concat(round ( (customer_count*100.0)/sum(customer_count) over (),2),'%') aS Contibution_percentage
 from customercount;
 
--- Revenue & Customer Contribution by Plan --
+-- 3. Revenue & Customer Contribution by Plan 
 select
 plan_type,
 count(*) as total_transactions,
@@ -39,9 +42,10 @@ from transactions
 group by plan_type
 order by total_revenue desc;
 
---  Retention Query --
+-- 4. Retention Query --
+-- Eligibility is computed from the last event date in the data, not typed in by hand.
 
--- 1. Rentention by Users -- 
+-- 4a. Rentention by Users -- 
 with gapvalue AS (
 select
 us.user_id,
@@ -79,7 +83,7 @@ sum( case when is_30 = 1 then 1 end ) as Returned,
 concat (round(sum( case when is_30 = 1 then 1 end )*100.0/sum(eligible_d30),2),'%') as Retention_pct
 from day7and30;
 
--- 2. Rentention by plans -- 
+-- 4b. Rentention by plans 
 with gapvalue AS (
 select
 us.plan,
@@ -115,13 +119,11 @@ sum( case when is_30 = 1 then 1 end ) as Returned_d30,
 concat(round(sum( case when is_30 = 1 then 1 end )*100.0/sum(eligible_d30),2),'%') as Retention_d30_pct
 from day7and30
 group by plan;
-/* We can reuse the same structure for:
-- Retention by source.
-- Retention by device.
-- Retention by city. 
-*/
 
--- Average Time to First Payment by Plan -- 
+/* The same structure works for retention by source, device and city:
+   add the column to both CTEs and to the final group by. */
+
+-- 5. Average days to first payment, by the plan of the first purchase 
 with Transctiondate AS (
 select
 u.User_ID,
@@ -140,6 +142,6 @@ plan_type,
 round(avg(timestampdiff(day,Signup_Date,first_transaction)),0) as average_days_to_first_payment
 from Transctiondate
 group by plan_type
-order by average_days_to_first_payment asc
+order by average_days_to_first_payment asc;
 
 
